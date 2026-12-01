@@ -3,6 +3,13 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {expect,it} from "vitest";
 import {WorkerInstallation} from "./worker-installation.js";
 
+it('offers an app handoff with a prefilled link without hiding the download fallback',()=>{
+ const join='https://omnicompile-core-platform.vercel.app/join-network-a/'+'a'.repeat(43);
+ const html=renderToStaticMarkup(<WorkerInstallation joinUrl={join} platforms={[]} platform="WINDOWS"/>);
+ expect(html).toContain('omnicompile-worker://join?url=');expect(html).toContain(encodeURIComponent(join));
+ expect(html).toContain('Become a Worker');expect(html).toContain('give consent inside the app');expect(html).toContain('Download unavailable');
+});
+
 it("offers the same joining link for both native platforms and no fabricated download",()=>{
   const html=renderToStaticMarkup(<WorkerInstallation joinUrl="https://grid.example/join/shared" platforms={[]}/>);
   expect(html).toContain("Windows");expect(html).toContain("Android");

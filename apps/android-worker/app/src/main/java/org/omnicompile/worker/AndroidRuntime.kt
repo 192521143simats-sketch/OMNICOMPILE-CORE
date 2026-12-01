@@ -20,8 +20,7 @@ object AndroidRuntime {
     private var pendingRotation:JsonObject?=null
     private var connection:WorkerConnection?=null
     private var statistics:Job?=null
-    private var inspected:Invitation?=null
-    private var inspectedName=""
+    private val inspection=InspectedNetwork()
     private val transactions=IdentityTransactions()
     private var visibleActivities=0
     @Synchronized fun enteredForeground(){visibleActivities++;device.foreground=true}
@@ -46,23 +45,25 @@ object AndroidRuntime {
         }
     }
     suspend fun inspect(link:String)=withContext(Dispatchers.IO){operation {
-        inspected=null
+        val ticket=inspection.begin()
         val invitation=Invitation.parse(link,BuildConfig.DEBUG)
         val network=CoordinatorApi(invitation.origin).inspect(invitation.token)
-        inspected=invitation;inspectedName=network["name"]!!.jsonPrimitive.content
-        state.update{it.copy(networkName=inspectedName)};record("Network inspected. Awaiting explicit consent.")
+        val name=network["name"]!!.jsonPrimitive.content
+        if(!inspection.complete(ticket,invitation,name))return@operation
+        state.update{it.copy(networkName=name)};record("Network inspected. Awaiting explicit consent.")
     }}
-    fun hasInspectedNetwork()=inspected!=null
-    fun invalidateInspection(){inspected=null;if(!state.value.hasEnrollment)state.update{it.copy(networkName="")}}
+    fun hasInspectedNetwork()=inspection.current()!=null
+    fun invalidateInspection(){inspection.invalidate();if(!state.value.hasEnrollment)state.update{it.copy(networkName="")}}
     fun settingsError(){state.update{it.copy(error="Settings could not be saved. Protected enrollment has not been reset.")}}
     suspend fun enroll(consent:Boolean)=withContext(Dispatchers.IO){operation {
         require(consent&&!state.value.hasEnrollment)
-        val invitation=inspected?:error("Inspect a network first.")
+        val selected=inspection.current()?:error("Inspect a network first.")
+        val invitation=selected.invitation
         val deviceId=identity?.get("deviceIdentity")?.jsonPrimitive?.content?:UUID.randomUUID().toString()
         // Save identity before admission so interrupted admission never changes device identity.
         val base=buildJsonObject{put("deviceIdentity",deviceId);put("policy",policyJson(state.value.policy))};store.save(base);identity=base
         val enrolled=CoordinatorApi(invitation.origin).enroll(invitation.token,deviceId,true)
-        val updated=buildJsonObject {base.forEach{(k,v)->put(k,v)};put("origin",invitation.origin);put("credential",enrolled["workerCredential"]!!);put("networkId",enrolled["networkId"]!!);put("networkName",inspectedName)}
+        val updated=buildJsonObject {base.forEach{(k,v)->put(k,v)};put("origin",invitation.origin);put("credential",enrolled["workerCredential"]!!);put("networkId",enrolled["networkId"]!!);put("networkName",selected.name)}
         val scoped=JsonObject(updated+("enrollmentId" to (enrolled["enrollmentId"]?:error("Missing enrollment identity."))))
         store.save(scoped);identity=scoped;state.update{it.copy(hasEnrollment=true,connection=ConnectionState(status="ENROLLED"))};record("Explicit enrollment accepted. Ready to connect.")
     }}
@@ -88,7 +89,7 @@ object AndroidRuntime {
         val credential=enrolled["credential"]?.jsonPrimitive?.content?:return@operation
         CoordinatorApi(enrolled["origin"]!!.jsonPrimitive.content).leave(credential)
         val clean=buildJsonObject{put("deviceIdentity",enrolled["deviceIdentity"]!!);put("policy",policyJson(state.value.policy))}
-        store.save(clean);identity=clean;inspected=null
+        store.save(clean);identity=clean;inspection.invalidate()
         state.update{it.copy(hasEnrollment=false,networkName="",summary=null,connection=ConnectionState(status="LEFT"))};record("Enrollment revoked; network left.")
     }}
     suspend fun savePolicy(requestedPolicy:ContributionPolicy)=withContext(Dispatchers.IO){operation {

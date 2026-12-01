@@ -1,10 +1,12 @@
 const {app,BrowserWindow,ipcMain,safeStorage,dialog}=require('electron');const {fork,spawn}=require('node:child_process');const {join,resolve}=require('node:path');const {pathToFileURL}=require('node:url');const {randomUUID}=require('node:crypto');const {appendFile,mkdir,stat,rename,readFile}=require('node:fs/promises');const {parseInvitation,validateSettings,EncryptedStore}=require('./settings.cjs');
 const {CredentialRotation,enrollmentIdentity}=require('./credential-rotation.cjs');const credentialRotation=new CredentialRotation();
+const {parseWorkerLink}=require('./worker-link.cjs');
 if(process.env.OMNICOMPILE_WORKER_DATA_DIR)app.setPath('userData',resolve(process.env.OMNICOMPILE_WORKER_DATA_DIR));
 if(!app.requestSingleInstanceLock()){app.quit();}else{
+let pendingInvitation=null;
 let window,child,identity,store,limits=null,serverSummary=null,summaryFetchedAt=0,quitting=false,sequence=0,operations=Promise.resolve();const acknowledgements=new Map();const recent=[];
 const defaults={maxCpuPercent:80,maxMemoryMB:256,maxTaskDurationSeconds:30,allowNative:false};let settings=defaults,state={status:'DISCONNECTED',nodeId:'',submitted:0,failed:0,profile:null,resources:null,error:'',currentTask:null,lastHeartbeat:null};
-function snapshot(){return{...state,credentialSavePending:credentialRotation.pending,networkId:identity?.networkId??'',coordinator:identity?.origin??'',settings,resourceLimits:limits,serverSummary,version:app.getVersion(),protocolVersion:2,hasEnrollment:Boolean(identity?.credential),recent:[...recent]};}
+function snapshot(){return{...state,pendingInvitation,credentialSavePending:credentialRotation.pending,networkId:identity?.networkId??'',coordinator:identity?.origin??'',settings,resourceLimits:limits,serverSummary,version:app.getVersion(),protocolVersion:2,hasEnrollment:Boolean(identity?.credential),recent:[...recent]};}
 async function refreshSummary(){if(!identity?.credential||Date.now()-summaryFetchedAt<3000)return;summaryFetchedAt=Date.now();const credential=identity.credential,origin=identity.origin;try{const response=await fetch(origin+'/api/worker/status',{headers:{authorization:`Bearer ${credential}`},redirect:'error',signal:AbortSignal.timeout(5000)});if(!response.ok)throw new Error();const summary=await response.json();if(identity?.credential!==credential)return;if(summary.networkId!==identity.networkId||summary.nodeId!==state.nodeId)throw new Error();serverSummary=summary;publish();}catch{if(identity?.credential===credential){serverSummary=null;publish();}}}
 function publish(){if(window&&!window.isDestroyed())window.webContents.send('omnicompile:state',snapshot());}
 async function activity(status){const event={at:new Date().toISOString(),status};recent.push(event);if(recent.length>100)recent.shift();try{const path=join(app.getPath('userData'),'activity.log');await mkdir(app.getPath('userData'),{recursive:true});try{if((await stat(path)).size>1024*1024)await rename(path,path+'.previous');}catch{}await appendFile(path,JSON.stringify(event)+'\n');}catch{/* Diagnostics never stop authorized execution. */}}
@@ -37,8 +39,11 @@ async function action({type,value}){
   else if(type==='logs'){const path=join(app.getPath('userData'),'activity.log');let records=[];try{if((await stat(path)).size>2*1024*1024)throw new Error('Activity log is too large to view safely.');records=(await readFile(path,'utf8')).split('\n').filter(Boolean).map(line=>{try{const event=JSON.parse(line);return{at:String(event.at),status:String(event.status)};}catch{return null;}}).filter(Boolean).slice(-100);}catch(error){if(error.code!=='ENOENT')throw error;}return{recent:records,location:'Last 100 persisted status transitions. No source code or credentials are logged.'};}
   else throw new Error('Unsupported desktop action.');publish();return snapshot();
 }
-app.on('second-instance',()=>{window?.show();window?.focus();});
+function receiveWorkerLink(args){const links=args.filter(value=>typeof value==='string'&&value.startsWith('omnicompile-worker:'));if(!links.length)return;try{if(links.length!==1)throw new Error();pendingInvitation={id:randomUUID(),url:parseWorkerLink(links[0])};publish();}catch{state.error='The application link is invalid. No enrollment was changed.';publish();}}
+receiveWorkerLink(process.argv);
+app.on('second-instance',(_event,args)=>{receiveWorkerLink(args);if(window?.isMinimized())window.restore();window?.show();window?.focus();});
 app.whenReady().then(async()=>{
+  if(app.isPackaged)app.setAsDefaultProtocolClient('omnicompile-worker');
   if(process.platform!=='win32')throw new Error('This desktop package supports Windows x64 only.');
   store=new EncryptedStore(join(app.getPath('userData'),'identity.json'),{encrypt:text=>safeStorage.encryptStringAsync(text),decrypt:async bytes=>(await safeStorage.decryptStringAsync(bytes)).result});
   try{identity=await store.load();if(identity?.settings)settings=validateSettings(identity.settings);}catch(error){state.error=error.message;}

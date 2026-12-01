@@ -81,6 +81,11 @@
       "id": "ASSISTED_DEVICE_MEMORY",
       "status": "VERIFIED",
       "details": "Task-sized assisted protocol memory honors Android 16 MiB contribution caps. Nine language/platform cases and four C units across three logical platforms passed; physical phone reconnect/execution remains unverified. Evidence: docs/ANDROID_ASSISTED_ELIGIBILITY.md."
+    },
+    {
+      "id": "NATIVE_APP_JOIN_HANDOFF",
+      "status": "VERIFIED",
+      "details": "0.1.4 native URI prefill, Windows cold/warm app smoke, 43 Android unit tests, web link/fallback tests, package builds and public hash metadata passed. Explicit consent preserved. Installed OS/browser and physical Android handoff remain device acceptance gates. Evidence: docs/NATIVE_APP_JOIN_LINKS.md."
     }
   ]
 }

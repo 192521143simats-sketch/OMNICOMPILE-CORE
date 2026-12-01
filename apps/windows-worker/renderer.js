@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id);
-let busy=false;
+let busy=false,lastInvitationId=null;
 function render(state){
+  if(state.pendingInvitation?.id&&state.pendingInvitation.id!==lastInvitationId){lastInvitationId=state.pendingInvitation.id;$('invitation').value=state.pendingInvitation.url;$('consent').checked=false;}
   $('status').textContent=state.status;$('error').textContent=state.error??'';
   $('version').textContent=`Version ${state.version} · Protocol ${state.protocolVersion} · Windows x64`;
   $('enroll').disabled=busy||state.hasEnrollment;for(const id of ['connect','pause','disconnect','leave','rotate'])$(id).disabled=busy||!state.hasEnrollment;

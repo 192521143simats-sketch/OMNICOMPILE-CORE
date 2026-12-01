@@ -19,11 +19,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.jsonPrimitive
 
 class MainActivity:ComponentActivity() {
+    private var incomingLink by mutableStateOf("")
+    private var incomingSequence by mutableStateOf(0)
+    private fun receiveLink(value:Intent) {
+        val candidate=try { when(value.action) {
+            Intent.ACTION_VIEW -> value.dataString?.let { WorkerLink.parse(it) }
+            Intent.ACTION_SEND -> value.getStringExtra(Intent.EXTRA_TEXT)?.also { Invitation.parse(it,BuildConfig.DEBUG) }
+            else -> null
+        } } catch(_:Exception) { null }
+        if(candidate!=null){AndroidRuntime.invalidateInspection();incomingLink=candidate;incomingSequence++}
+    }
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState);AndroidRuntime.initialize(this)
-        val shared=if(intent.action==Intent.ACTION_SEND)intent.getStringExtra(Intent.EXTRA_TEXT)?:"" else ""
-        setContent {WorkerTheme {Surface(Modifier.fillMaxSize()) {WorkerScreen(shared)}}}
+        receiveLink(intent)
+        setContent {WorkerTheme {Surface(Modifier.fillMaxSize()) {WorkerScreen(incomingLink,incomingSequence)}}}
     }
+    override fun onNewIntent(intent:Intent){super.onNewIntent(intent);setIntent(intent);receiveLink(intent)}
     override fun onStart(){super.onStart();AndroidRuntime.enteredForeground()}
     override fun onStop(){AndroidRuntime.exitedForeground();super.onStop()}
     private fun connect() {
@@ -35,10 +46,11 @@ class MainActivity:ComponentActivity() {
             startService(service)
         }
     }
-    @Composable private fun WorkerScreen(shared:String) {
+    @Composable private fun WorkerScreen(shared:String,sequence:Int) {
         val model by AndroidRuntime.state.collectAsState()
         var link by remember {mutableStateOf(shared)}
         var consent by remember {mutableStateOf(false)}
+        LaunchedEffect(sequence){if(shared.isNotBlank()){link=shared;consent=false}}
         var settings by remember {mutableStateOf(false)}
         var logs by remember {mutableStateOf(false)}
         var importing by remember {mutableStateOf(false)}
@@ -64,11 +76,12 @@ class MainActivity:ComponentActivity() {
                 OutlinedTextField(value=link,onValueChange={link=it;consent=false;AndroidRuntime.invalidateInspection()},label={Text("Network join link")},modifier=Modifier.fillMaxWidth(),enabled=!model.pending)
                 Button(onClick={scope.launch{AndroidRuntime.inspect(link)}},enabled=link.isNotBlank()&&!model.pending){Text("Inspect network")}
                 if(model.networkName.isNotBlank())Text("Network: ${model.networkName}")
-                Text("This phone can run bounded hashing, prime counting, matrix multiplication, deterministic compute and compatible C IR optimization. It cannot run desktop GCC, Python or Java compilation. No shell commands or downloaded code will execute.")
+                Text("This phone can run bounded portable work and request server-assisted C, Python or Java compilation. Server compiler tools execute remotely; they are not installed or executed as native Android compilers.")
                 Text("Contribution uses battery, CPU and network under your settings. You can pause or leave at any time. Background execution is not guaranteed by Android.")
                 Row {Checkbox(checked=consent,onCheckedChange={consent=it},modifier=Modifier.semantics{contentDescription="Consent to resource contribution"});Text("I consent to these bounded workloads and coordinator communication.")}
                 Button(onClick={scope.launch{AndroidRuntime.enroll(consent);if(AndroidRuntime.state.value.hasEnrollment)connect()}},enabled=consent&&AndroidRuntime.hasInspectedNetwork()&&!model.pending){Text("Become a Worker")}
             } else {
+                if(shared.isNotBlank())Text("A network link was received. Your existing enrollment is unchanged. Leave the current network first if you want to join a different one.")
                 Text("Network: ${model.networkName}")
                 Text("Node: ${model.connection.nodeId.ifEmpty{"Not connected"}}")
                 Text("Current task: ${model.connection.currentTask?:"None"}")
