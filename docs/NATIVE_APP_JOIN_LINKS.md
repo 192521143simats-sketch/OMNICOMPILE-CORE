@@ -48,8 +48,8 @@ All 43 Android unit tests and the debug APK build passed after the inspection
 gate change. Twelve Windows parser/settings tests and 13 focused web tests passed,
 as did web/Windows typechecks and frontend builds. An intermediate frontend build
 caught a non-UTF-8 label introduced during editing; it was corrected before the
-successful production build. No Android device was attached; actual browser-to-phone launching and
-an installed Windows OS association require device testing after upgrading.
+successful production build. At that checkpoint no Android device was attached. Browser click and installed
+Windows OS association still required device acceptance after upgrading.
 Build outputs, local test state, tokens and signing keys remain ignored by Git.
 
 Version 0.1.4 packages were copied into the existing private download distribution.
@@ -61,3 +61,28 @@ No database reset or worker enrollment was performed for this change.
 
 References: [Electron protocol handling](https://www.electronjs.org/docs/latest/tutorial/launch-app-from-url-in-another-app),
 [Chrome Android intents](https://developer.chrome.com/docs/android/intents).
+
+
+## Physical Android acceptance: 2026-12-01
+
+Android 0.1.5 (version code 5) uses singleTask to reuse the worker window.
+On Samsung SM-M055F / Android 16, all three isolated instrumentation tests passed:
+browsable OS URI cold/warm prefill, same resumed activity instance, consent reset,
+invalid-link rejection without enrollment; portable computation/cancellation;
+and Android Keystore roundtrip without plaintext credentials.
+
+Initial handoff runs failed ActivityScenario cleanup. Device logs showed its
+intent-matching observer ignored lifecycle transitions after the app correctly
+updated its intent. The fixture restores only its own original launch intent
+before destruction, retaining all content, consent and same-instance assertions.
+The final run reports OK (3 tests); ignored logs are in
+.runtime/android-link-device. All 43 unit tests and the APK build also passed.
+
+The main package was absent when checked during this session. The verified
+0.1.5 APK was installed; its installed bytes match the built APK exactly.
+Earlier enrollment retention cannot be confirmed for this fresh installation.
+Only disposable acceptance packages were removed. No live enrollment or database
+reset occurred. OS intent handoff is verified; Chrome browser clicking and live
+server-assisted C/Python/Java compilation were not part of this device test.
+Normal application startup passed. The Android package remains a debug build;
+Windows remains 0.1.4 unsigned development.

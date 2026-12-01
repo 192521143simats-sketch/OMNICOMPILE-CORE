@@ -85,7 +85,7 @@
     {
       "id": "NATIVE_APP_JOIN_HANDOFF",
       "status": "VERIFIED",
-      "details": "0.1.4 native URI prefill, Windows cold/warm app smoke, 43 Android unit tests, web link/fallback tests, package builds and public hash metadata passed. Explicit consent preserved. Installed OS/browser and physical Android handoff remain device acceptance gates. Evidence: docs/NATIVE_APP_JOIN_LINKS.md."
+      "details": "0.1.4 native URI prefill, Windows cold/warm app smoke, 43 Android unit tests, web link/fallback tests, package builds and public hash metadata passed. Explicit consent preserved. Android 0.1.5 physical OS handoff, same-instance reuse, consent reset, portable computation/cancellation and Keystore tests passed on Samsung Android 16 (3 instrumentation tests). Browser click and live server-assisted compilation remain separate acceptance gates. Evidence: docs/NATIVE_APP_JOIN_LINKS.md."
     }
   ]
 }
