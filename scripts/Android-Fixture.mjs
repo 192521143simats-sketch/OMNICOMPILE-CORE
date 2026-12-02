@@ -33,7 +33,7 @@ export function androidFixtureTarget(env,joinUrl){
   assert.equal(web.protocol,'http:');assert.equal(web.hostname,'127.0.0.1');
   assert.ok(web.port&&!['4100','5173'].includes(web.port));assert.equal(web.href,web.origin+'/');
   assert.equal(link.origin,web.origin);assert.equal(link.username,'');assert.equal(link.password,'');assert.equal(link.search,'');assert.equal(link.hash,'');
-  assert.match(link.pathname,/^\/join\/[A-Za-z0-9_-]{16,256}$/);
+  assert.match(link.pathname,/^\/(?:join|join-network-[a-z]+)\/[A-Za-z0-9_-]{16,256}$/);
   const evidence=resolve('.runtime/integration',target.instance);assert.equal(resolve(env.OMNICOMPILE_TEST_EVIDENCE),evidence);
   return{...target,evidence,mapping:`tcp:${web.port}`};
 }
@@ -63,9 +63,10 @@ export async function startAndroidParticipant(env,joinUrl){
       launchTimer=setTimeout(()=>{
         if(child.exitCode!==null)return;
         try{
-          const resumed=phone('shell','dumpsys','activity','activities').split(/\r?\n/).filter(line=>/topResumedActivity|mResumedActivity/.test(line));
-          if(!resumed.some(line=>line.includes(artifacts.applicationId+'/'))){
-            phone('shell','am','start','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-f','0x14008000','-n',artifacts.applicationId+'/org.omnicompile.worker.MainActivity');
+          const activities=phone('shell','dumpsys','activity','activities');
+          if(!activities.includes(artifacts.applicationId+'/org.omnicompile.worker.MainActivity')){
+            // Never CLEAR_TASK: it destroys ActivityScenario's owned activity.
+            phone('shell','am','start','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-f','0x30000000','-n',artifacts.applicationId+'/org.omnicompile.worker.MainActivity');
           }
         }catch(error){launchError=error;}
       },8000);

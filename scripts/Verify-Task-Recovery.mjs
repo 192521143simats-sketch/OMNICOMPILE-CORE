@@ -113,7 +113,7 @@ try{
     await store.setJobStage(job.id,'DISTRIBUTING','DISTRIBUTED_COMPILATION');
     await fault('restartCoordinator');
     const restored=await poll(()=>store.getCompilationJob(job.id),value=>['COMPLETED','FAILED'].includes(value.status));
-    assert.equal(restored.status,'COMPLETED','Persisted compiler result must not leave its job stranded after restart');assert.ok(restored.artifacts.some(item=>item.artifactType==='BYTECODE'));assert.ok(restored.artifacts.some(item=>item.artifactType==='BUILD_REPORT_JSON'));
+    assert.equal(restored.status,'COMPLETED','Persisted compiler result must not leave its job stranded after restart');assert.ok(restored.artifacts.some(item=>item.artifactType==='BYTECODE'));assert.ok(restored.artifacts.some(item=>item.artifactType==='BUILD_REPORT_PDF'));assert.equal(restored.artifacts.length,2);assert.ok(restored.artifacts.every(item=>['BYTECODE','BUILD_REPORT_PDF'].includes(item.artifactType)));
   }finally{await store.close();}
   const cStore=await Store.connect({host:process.env.DB_HOST,port:Number(process.env.DB_PORT),name:target.database,user:process.env.DB_USER,password:process.env.DB_PASSWORD});
   try{

@@ -53,15 +53,20 @@ try {
     $deadline = [DateTime]::UtcNow.AddSeconds(120)
     do {
         try {
+            $localResponse = Invoke-WebRequest 'http://127.0.0.1:5173/api/auth/me' -SkipHttpErrorCheck -TimeoutSec 5
+            $localReady = $localResponse.StatusCode -eq 401 -and $localResponse.Headers['Content-Type'] -match 'application/json'
+        } catch { $localReady = $false }
+        if (!$localReady) { throw 'The local API on port 5173 stopped responding after startup. Inspect Docker Desktop health and storage; the public tunnel cannot forward to an unavailable local server. Do not reset application data.' }
+        try {
             $response = Invoke-WebRequest "$origin/api/auth/me" -Headers @{'Cache-Control'='no-cache';'ngrok-skip-browser-warning'='1'} -SkipHttpErrorCheck -TimeoutSec 10
             if ($response.StatusCode -eq 401 -and $response.Headers['Content-Type'] -match 'application/json') { $publicReady = $true; break }
             if ($response.StatusCode -eq 403 -and $response.Content -match 'ERR_NGROK_(727|725|729|730)') { $quotaExceeded = $true; break }
-            Write-Host "Waiting for public route propagation (HTTP $($response.StatusCode))..."
+            Write-Host "Waiting for public transport (HTTP $($response.StatusCode)); local API is responding..."
         } catch { Write-Host 'Public transport is reconnecting; local services remain ready.' }
         Start-Sleep -Seconds 3
     } while ([DateTime]::UtcNow -lt $deadline)
     if ($quotaExceeded) { throw 'The ngrok account monthly quota is exhausted. Local services remain ready at http://localhost:5173. Configure an operator-provided public transport URL; retries or database resets will not restore the exhausted quota.' }
-    if (!$publicReady) { throw 'Local services are ready at http://localhost:5173, but public access is unavailable after 120 seconds. Check internet/DNS and .runtime/online-demo/ngrok.log. Do not reset the database.' }
+    if (!$publicReady) { throw "Public access is unavailable after 120 seconds. Check the configured transport $url, its Windows service and internet/DNS. Do not reset the database." }
     Write-Host "[5/5] Ready: $origin"
     Write-Host 'Keep this laptop, Docker, K: storage, and internet running.'
     if (!$NoBrowser) { Start-Process $origin }

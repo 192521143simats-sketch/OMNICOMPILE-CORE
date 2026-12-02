@@ -29,6 +29,7 @@ if ($tunnel.Count -ne 1) { throw 'Demo tunnel did not start. Inspect .runtime/on
 $url = $tunnel[0].public_url
 }
 if ($url -notmatch '^https://[a-z0-9-]+\.(?:ngrok-free\.app|trycloudflare\.com)$' -and $url -ne 'https://omnicompile-server.tail4c8dab.ts.net') { throw 'Unexpected demo URL; review before exposing the application.' }
+& (Join-Path $PSScriptRoot 'Ensure-Public-Transport-Service.ps1') -TransportUrl $url
 # Parse credentials internally; never print or copy the plaintext password.
 $hash = node --input-type=module -e 'import fs from "node:fs";import dotenv from "dotenv";import argon2 from "argon2";const e=dotenv.parse(fs.readFileSync(".env"));const p=".runtime/online-demo/admin-password.hash";let h=e.ADMIN_PASSWORD_HASH;if(!h){try{const saved=fs.readFileSync(p,"utf8");if(await argon2.verify(saved,e.ADMIN_PASSWORD))h=saved;}catch{}if(!h){h=await argon2.hash(e.ADMIN_PASSWORD,{type:2,memoryCost:19456,timeCost:2,parallelism:1});fs.writeFileSync(p,h,{mode:0o600});}}process.stdout.write(h);'
 if ($LASTEXITCODE -ne 0 -or !$hash.StartsWith('$argon2id$')) { throw 'Could not prepare production authentication.' }

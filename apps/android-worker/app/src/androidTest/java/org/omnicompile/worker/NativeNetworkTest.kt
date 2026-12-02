@@ -51,7 +51,8 @@ class NativeNetworkTest {
             compose.waitUntil(30000){!AndroidRuntime.state.value.hasEnrollment}
             Assert.assertEquals("LEFT",AndroidRuntime.state.value.connection.status)
         } finally {
-            compose.activityRule.scenario.onActivity{it.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)}
+            if(compose.activityRule.scenario.state!=androidx.lifecycle.Lifecycle.State.DESTROYED)
+                compose.activityRule.scenario.onActivity{it.window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)}
             // Revokes only this test's newly created enrollment while its fixture is alive.
             if(AndroidRuntime.state.value.hasEnrollment)runBlocking{AndroidRuntime.leave()}
         }

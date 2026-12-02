@@ -325,3 +325,77 @@ Deployment acceptance:
   earlier blocked factory reset and blocked startup partial-readiness/helper edits
   were not retried. The operator must keep the Cloudflare terminal running; its
   origin is pinned in ignored configuration and the committed Vercel routes.
+
+## Presentation regression and transport recovery — 2 December 2026
+
+This is scoped presentation evidence, not signed-release or physical three-device certification.
+
+- The complete Vitest run recorded 630 passes, five timeouts and 12 skips across
+  104 files. Rechecking all five affected files with one worker passed all 37
+  tests. Across those runs, 635 distinct tests passed; the 12 skips remain skips.
+  No compiler implementation was changed to obtain these passes.
+- Workspace typechecks and builds passed. All 43 Android unit tests and the APK
+  build passed. All 80 Node/operations/Windows tests passed after adding five
+  Tailscale-service checks and replacing obsolete provisioning expectations.
+- A packaged Windows worker and an actual browser Web Worker passed in one
+  isolated network, with distinct persisted identities, actual task results,
+  browser-to-Windows reassignment, coordinator restart and fresh post-restart
+  task execution. Latest evidence: `.runtime/integration/ed7d3ee1e96fbe7e`.
+  This fixture is local, separate from the public transport smoke.
+- Earlier physical Android link/consent, portable-compute/cancellation and
+  Keystore checks passed (`OK (3 tests)`). The live mixed-device run did not
+  pass: initial fixtures rejected named join routes, a fallback could clear the
+  activity task, and a later attempt found the phone locked. Named-route and
+  non-destructive launch fixtures were corrected; the test APK rebuilt. The
+  user subsequently requested leaving Android live testing aside. Do not infer
+  fresh Android live acceptance from Windows/Web results.
+- Old integration fixtures expected source/JSON downloads and a nonzero exit
+  from C samples that now correctly return zero. They now check compiled output
+  plus PDF, obtain structured report data from authenticated job metrics, and
+  retain download ownership, genuine diagnostics and runnable-output checks.
+  Recovery and cancellation fixtures now use the current artifact types so they
+  exercise transaction/recovery behavior instead of failing artifact filtering.
+
+The 2 December startup incident had two independently observed causes:
+
+1. The Tailscale service referenced missing `D:\tailscaled.exe`; the installed
+   executable was `D:\Tailscale\tailscaled.exe`. The operator corrected that
+   service path in Administrator PowerShell. The existing login and Funnel
+   configuration returned without reinstalling or resetting state.
+2. Docker reported a read-only internal filesystem; its WSL restart then timed
+   out. Restarting only `docker-desktop` allowed Docker to boot. Existing
+   containers and volumes were retained; no factory reset, unregister, volume
+   deletion or disk repair was performed.
+
+Startup now checks the configured Tailscale service and executable before public
+route polling, attempts an existing stopped service when Windows permits it, and
+reports an actionable failure otherwise. During public polling it also verifies
+that the local API remains reachable, avoiding a misleading propagation message
+when the local backend has stopped. This does not guarantee recovery from future
+Windows, storage, internet or Tailscale failures, and does not allow partial public
+readiness to count as successful startup.
+
+After recovery, normal startup reached `[5/5] Ready`. Local, Tailscale and Vercel
+anonymous `/api/auth/me` probes returned the expected JSON 401; home pages returned
+200. Public administrator login, ticket issuance and authenticated WSS snapshot
+passed, as did 25 page routes and 10 API checks. Evidence is retained in ignored
+`.runtime/presentation-*` logs. The production database, credentials, artifact
+volumes and unrelated user changes were preserved.
+
+Final scoped integration acceptance: all 16 isolated groups have exit code zero,
+confirmed from each runner summary in `.runtime/presentation-final-evidence.json`:
+execution; assisted protocol compilation; real assisted browser compilation;
+compiler metrics; leases; recovery; cancellation; settings; phase 9; enrollment;
+reusable master links; native C contexts; Python units; Java units; artifact/report
+ownership and runnable outputs; and mixed packaged Windows/Web operation.
+The assisted protocol and language-distribution fixtures use authenticated device
+identities and real compiler tools; they are not physical Android evidence.
+Artifact acceptance includes industrial/easy/tough cases, Unicode/library behavior,
+actual located failures, PDF validity, executable/JAR/bytecode execution and denied
+anonymous/foreign-user downloads. Final artifact run: `212a02103055279a`.
+
+A second ordinary startup also reached Ready without rebuilding or resetting
+application data. Final authenticated public WSS smoke passed with all eight
+services healthy and Tailscale Running/Automatic. Source fixes are limited to
+startup diagnostics/service preflight and current test fixtures; application UI,
+compiler semantics and production data were not rewritten.

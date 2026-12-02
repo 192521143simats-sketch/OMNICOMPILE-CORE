@@ -13,6 +13,7 @@ test('a connected but asleep or locked phone is not accepted as foreground evide
 const instance='1234567890abcdef';
 const safe={OMNICOMPILE_TEST_INSTANCE:instance,DB_NAME:`omnicompile_test_${instance}`,OMNICOMPILE_TEST_BASE:'http://127.0.0.1:49152',OMNICOMPILE_TEST_WEB_BASE:'http://127.0.0.1:49153',OMNICOMPILE_TEST_EVIDENCE:resolve('.runtime/integration',instance)};
 test('Android mixed participant cannot redirect ADB or logs outside the owned fixture',()=>{
+  assert.equal(androidFixtureTarget(safe,'http://127.0.0.1:49153/join-network-ab/abcdefghijklmnopqrstuvwxyz').mapping,'tcp:49153');
   const actual=androidFixtureTarget(safe,'http://127.0.0.1:49153/join/abcdefghijklmnopqrstuvwxyz');
   assert.equal(actual.mapping,'tcp:49153');
   assert.equal(actual.evidence,resolve('.runtime/integration',instance));

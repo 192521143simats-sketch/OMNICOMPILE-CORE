@@ -75,7 +75,7 @@
     {
       "id": "PUBLIC_TRANSPORT",
       "status": "VERIFIED",
-      "details": "Operator Cloudflare origin configured; public 25 page / 10 API and authenticated WSS checks passed. Keep the operator tunnel running."
+      "details": "Stable Tailscale Funnel origin configured. After service-path and Docker WSL recovery, public 25 page / 10 API and authenticated WSS checks passed on 2 December 2026. Keep the laptop, Docker, storage and Tailscale running."
     },
     {
       "id": "ASSISTED_DEVICE_MEMORY",
@@ -86,6 +86,21 @@
       "id": "NATIVE_APP_JOIN_HANDOFF",
       "status": "VERIFIED",
       "details": "0.1.4 native URI prefill, Windows cold/warm app smoke, 43 Android unit tests, web link/fallback tests, package builds and public hash metadata passed. Explicit consent preserved. Android 0.1.5 physical OS handoff, same-instance reuse, consent reset, portable computation/cancellation and Keystore tests passed on Samsung Android 16 (3 instrumentation tests). Browser click and live server-assisted compilation remain separate acceptance gates. Evidence: docs/NATIVE_APP_JOIN_LINKS.md."
+    },
+    {
+      "id": "PRESENTATION_WINDOWS_WEB",
+      "status": "VERIFIED",
+      "details": "Packaged Windows and actual Web Worker passed same-network work, browser-to-Windows reassignment, coordinator restart and fresh result checks after recovery (ed7d3ee1e96fbe7e). Android live mixed acceptance was skipped at the user request; earlier standalone phone tests are separate. See latest LAUNCH_CORRECTNESS_20261124.md section."
+    },
+    {
+      "id": "PUBLIC_STARTUP_SERVICE",
+      "status": "VERIFIED",
+      "details": "Five service-preflight regressions and 80 Node checks passed. Missing Tailscale service executable is diagnosed; an existing stopped service is started only when Windows permits. Public polling checks local API reachability. Recovered and repeated normal startup both reached Ready; no application data reset."
+    },
+    {
+      "id": "PRESENTATION_INTEGRATION_REGRESSION",
+      "status": "VERIFIED",
+      "details": "16 isolated integration groups passed with exit-code summaries on 1\u20132 December 2026, including actual Windows/Web work, compilation/execution, assistance, metrics, leases/recovery/cancellation, enrollment and compiled-output/PDF ownership. 635 distinct Vitest tests passed across the initial run and serial timeout recheck; 12 skips remain skips. 80 Node checks passed. Physical Android live mixed testing was skipped at the user request. See final LAUNCH_CORRECTNESS_20261124.md evidence."
     }
   ]
 }

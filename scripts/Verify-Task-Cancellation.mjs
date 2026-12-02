@@ -37,15 +37,15 @@ try{
   assert.equal(await store.failTask(task.id,node.nodeId,1,'Late failure'),false);
   await store.failOrRequeueNodeTasks(node.nodeId,'Late disconnect');await store.recoverTaskAttempts(true);
   await store.failCompilationJob(job.id,'Late compiler failure');await assert.rejects(()=>store.setJobStage(job.id,'CODE_GENERATING','ARTIFACT_GENERATION'));
-  await store.attachFailureReports(job.id,[{artifactType:'BUILD_REPORT_JSON',fileName:'build-report.json',mediaType:'application/json',bytes:Buffer.from('{}')}],'Late failure report');
-  await assert.rejects(()=>store.completeCompilationJob(job.id,[{artifactType:'GENERATED_SOURCE',fileName:'compiled_cancel.py',mediaType:'text/plain',bytes:Buffer.from('print(1)')}],{}));
+  await store.attachFailureReports(job.id,[{artifactType:'BUILD_REPORT_PDF',fileName:'build-report.pdf',mediaType:'application/pdf',bytes:Buffer.from('%PDF-1.7 fixture')}],'Late failure report');
+  await assert.rejects(()=>store.completeCompilationJob(job.id,[{artifactType:'BYTECODE',fileName:'compiled_cancel.pyc',mediaType:'application/octet-stream',bytes:Buffer.from('print(1)')}],{}));
   assert.equal((await store.getCompilationJob(job.id)).status,'CANCELLED');assert.equal((await store.getCompilationJob(job.id)).artifacts.length,0);
   const [history]=await store.pool.execute('SELECT status,lease_expires_at FROM task_attempts WHERE task_id=?',[task.id]);assert.equal(history[0].status,'CANCELLED');assert.equal(history[0].lease_expires_at.toISOString(),before[0].lease_expires_at.toISOString());
   assert.equal((await store.cancelCompilationJob(job.id,owner,false)).tasks.length,0,'Repeat cancellation must be idempotent');
   await assert.rejects(()=>store.createJobWorkTask(job.id,network.id,'PYTHON_COMPILE',{operation:'python_compile',source:'print(2)'},'python'),'Cancelled job must not receive late decomposition tasks');
   const queued=await store.createCompilationJob(owner,network.id,'python','queued.py','print(2)');await store.cancelCompilationJob(queued.id,owner,false);
   await assert.rejects(()=>store.attachJobBatch(queued.id,'missing-batch'),'Cancelled job must reject batch attachment');
-  const finished=await store.createCompilationJob(owner,network.id,'python','finished.py','print(3)');await store.completeCompilationJob(finished.id,[{artifactType:'GENERATED_SOURCE',fileName:'compiled_finished.py',mediaType:'text/plain',bytes:Buffer.from('print(3)')}],{});
+  const finished=await store.createCompilationJob(owner,network.id,'python','finished.py','print(3)');await store.completeCompilationJob(finished.id,[{artifactType:'BYTECODE',fileName:'compiled_finished.pyc',mediaType:'application/octet-stream',bytes:Buffer.from('print(3)')}],{});
   assert.equal((await store.cancelCompilationJob(finished.id,owner,false)).status,'COMPLETED');
   // Both real transactions contend on the same owned job row. Whichever
   // commits first must determine the terminal outcome without mixed artifacts.
@@ -53,7 +53,7 @@ try{
     const racing=await store.createCompilationJob(owner,network.id,'python',`race-${index}.py`,'print(4)');
     const blocker=await store.pool.getConnection();await blocker.beginTransaction();
     await blocker.execute('SELECT id FROM compilation_jobs WHERE id=? FOR UPDATE',[racing.id]);
-    const cancel=store.cancelCompilationJob(racing.id,owner,false),publish=store.completeCompilationJob(racing.id,[{artifactType:'GENERATED_SOURCE',fileName:`compiled_race-${index}.py`,mediaType:'text/plain',bytes:Buffer.from('print(4)')}],{});
+    const cancel=store.cancelCompilationJob(racing.id,owner,false),publish=store.completeCompilationJob(racing.id,[{artifactType:'BYTECODE',fileName:`compiled_race-${index}.pyc`,mediaType:'application/octet-stream',bytes:Buffer.from('print(4)')}],{});
     const settled=Promise.allSettled([cancel,publish]);
     try{await pause(100);await blocker.commit();}finally{blocker.release();}
     const outcomes=await settled,current=await store.getCompilationJob(racing.id);
